@@ -1,0 +1,4 @@
+arch/arm64/boot/dts/freescale/imx8mp-variscite-dart-pco-sko-sdcard.dtb
+
+imx8mp-var-dart-linux/arch/arm64/boot/dts/freescale/Makefile
+dtb-$(CONFIG_ARCH_MXC) += imx8mp-variscite-dart-pco-sko-sdcard.dtb
