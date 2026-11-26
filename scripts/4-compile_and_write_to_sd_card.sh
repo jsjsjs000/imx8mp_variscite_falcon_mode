@@ -114,6 +114,8 @@ set sysroot ${toolchain_sysroot}
 
 sleep 2
 
+
+# ----------------------- Phytec 4-compile_and_write_to_sd_card.sh
 # echo "-------------------- ATF --------------------"
 # cd imx-boot-tools/imx-atf/
 
@@ -197,6 +199,7 @@ cd imx-atf/
 source ${toolchain_source}
 unset LDFLAGS
 make PLAT=imx8mp bl31 || {
+# ?????? make PLAT=imx8mp IMX_BOOT_UART_BASE=0x30890000 IMX_BOOT_UART_BASE=0x30860000 LDFLAGS= bl31
   echo -e "${red}Error: Compile imx-atf.${default}"
   exit 1
 }
@@ -207,10 +210,12 @@ cd ..
 cp ../tools/mkimage mkimage_uboot
 cp ../u-boot.bin .
 cp ../u-boot-nodtb.bin ../spl/u-boot-spl.bin ../arch/arm/dts/imx8mp-var-dart-dt8mcustomboard.dtb ../arch/arm/dts/imx8mp-var-som-symphony.dtb .
+# ?????? cp pco-sko-sdcard.dtb ...
 
 # Build boot image
+# ????????????? cp ../$ddr_firmware/firmware/ddr/synopsys/lpddr4* ../imx-mkimage/iMX8M/  # 2
 make -f soc.mak clean
-make -f soc.mak  SOC=iMX8MP SOC_DIR=imx-boot-tools \
+make -f soc.mak SOC=iMX8MP SOC_DIR=imx-boot-tools \
 		dtbs="imx8mp-var-dart-dt8mcustomboard.dtb imx8mp-var-som-symphony.dtb" \
 		MKIMG=./mkimage_imx8 PAD_IMAGE=./pad_image.sh \
 		CC=gcc OUTIMG=imx-boot-sd.bin flash_evk  || {
@@ -234,8 +239,11 @@ fi
 
 exit 0
 
-# ------------------------ ?
 
+
+
+
+# ----------------------- Phytec 4-compile_and_write_to_sd_card.sh - cd.
 
 # if [ "${kernel_yocto}" == "kernel" ]; then
 # 	echo "-------------------- Linux Kernel standalone --------------------"
