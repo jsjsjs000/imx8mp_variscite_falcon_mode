@@ -184,66 +184,10 @@ sleep 2
 
 
 
-# ---------------------- standard rebuild bootloader
-
-# Build U-Boot
-make -j$(nproc) || {
-  echo -e "${red}Error: Compile uboot-imx.${default}"
-  exit 1
-}
-
-cd imx-boot-tools/
-
-# Build ATF
-cd imx-atf/
-source ${toolchain_source}
-unset LDFLAGS
-make PLAT=imx8mp bl31 || {
-# ?????? make PLAT=imx8mp IMX_BOOT_UART_BASE=0x30890000 IMX_BOOT_UART_BASE=0x30860000 LDFLAGS= bl31
-  echo -e "${red}Error: Compile imx-atf.${default}"
-  exit 1
-}
-cp build/imx8mp/release/bl31.bin ..
-cd ..
-
-# Copy U-Boot binaries
-cp ../tools/mkimage mkimage_uboot
-cp ../u-boot.bin .
-cp ../u-boot-nodtb.bin ../spl/u-boot-spl.bin ../arch/arm/dts/imx8mp-var-dart-dt8mcustomboard.dtb ../arch/arm/dts/imx8mp-var-som-symphony.dtb .
-# ?????? cp pco-sko-sdcard.dtb ...
-
-# Build boot image
-# ????????????? cp ../$ddr_firmware/firmware/ddr/synopsys/lpddr4* ../imx-mkimage/iMX8M/  # 2
-make -f soc.mak clean
-make -f soc.mak SOC=iMX8MP SOC_DIR=imx-boot-tools \
-		dtbs="imx8mp-var-dart-dt8mcustomboard.dtb imx8mp-var-som-symphony.dtb" \
-		MKIMG=./mkimage_imx8 PAD_IMAGE=./pad_image.sh \
-		CC=gcc OUTIMG=imx-boot-sd.bin flash_evk  || {
-	echo -e "${red}Error: Compile mk-image.${default}"
-	exit 1
-}
-
-echo -e "\n"
-ls -al imx-boot-sd.bin
-#> 1440496 B
-
-if [ ! -f "imx-boot-sd.bin" ]; then
-	echo -e "${red}Error: File 'imx-boot-sd.bin' not found.${default}"
-	exit 1
-fi
-
-
-
-# scp imx-boot-tools/imx-mkimage/iMX95/imx-boot root@192.168.3.11:/root/
-# ssh root@192.168.3.11 "sd_card=/dev/mmcblk1; dd if=/root/imx-boot of=\${sd_card} bs=1K seek=32 conv=fsync; sync"
-
-exit 0
 
 
 
 
-
-# ----------------------- Phytec 4-compile_and_write_to_sd_card.sh - cd.
 
 # if [ "${kernel_yocto}" == "kernel" ]; then
 # 	echo "-------------------- Linux Kernel standalone --------------------"
