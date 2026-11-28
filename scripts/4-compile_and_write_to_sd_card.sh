@@ -180,26 +180,14 @@ sleep 2
 # 	echo -e "${default}"
 # fi
 
-
-
-
-
-
-
-
-
-
 # if [ "${kernel_yocto}" == "kernel" ]; then
 # 	echo "-------------------- Linux Kernel standalone --------------------"
 # 	cd ${kernel_dir}/
 # 	if [ ! -f .config ]; then
 # 		make imx_v8_defconfig imx8_phytec_distro.config imx8_phytec_platform.config
-make imx_v8_defconfig imx8_phytec_distro.config imx8_phytec_platform.config
 # 	fi
 
 # 	make -j $(nproc --all) all
-make -j $(nproc --all) all
-
 # 	if [ ! -f arch/arm64/boot/Image ]; then
 # 		echo -e "${red}Error: File 'arch/arm64/boot/Image' not exists.${default}"
 # 		exit 1
@@ -207,8 +195,6 @@ make -j $(nproc --all) all
 
 # 	cp arch/arm64/boot/Image ../imx-mkimage/iMX8M/
 # 	cd ..
-cp arch/arm64/boot/Image ../imx-mkimage/iMX8M/
-cd ..
 # fi
 
 # if [ "${kernel_yocto}" == "yocto" ]; then
@@ -222,7 +208,6 @@ cd ..
 
 # echo "-------------------- copy flash.bin to SD card --------------------"
 # sudo dd if=imx-mkimage/iMX8M/flash.bin of=${sdcard} bs=1k seek=32 conv=fsync; sync
-sudo dd if=imx-mkimage/iMX8M/flash.bin of=${sdcard} bs=1k seek=32 conv=fsync; sync
 
 # sudo mkdir -p /media/$USER/root/home/root/.falcon/
 # if [ "${normal_falcon}" == "normal" ]; then
@@ -232,8 +217,6 @@ sudo dd if=imx-mkimage/iMX8M/flash.bin of=${sdcard} bs=1k seek=32 conv=fsync; sy
 # if [ "${normal_falcon}" == "falcon" ]; then
 # 	cp imx-mkimage/iMX8M/flash.bin flash_falcon.bin
 # 	sudo cp imx-mkimage/iMX8M/flash.bin /media/$USER/root/home/root/.falcon/flash_falcon.bin
-cp imx-mkimage/iMX8M/flash.bin flash_falcon.bin
-sudo cp imx-mkimage/iMX8M/flash.bin /media/$USER/root/home/root/.falcon/flash_falcon.bin
 # fi
 
 # if [ "${normal_falcon}" == "falcon" ]; then
@@ -245,15 +228,12 @@ sudo cp imx-mkimage/iMX8M/flash.bin /media/$USER/root/home/root/.falcon/flash_fa
 # 		fi
 # 		sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_sdcard}.dtb /media/$USER/root/home/root/.falcon/
 # 		sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_sdcard}.dtb /media/$USER/boot/imx8mp-phyboard-pollux-rdk-falcon.dtb
-sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_sdcard}.dtb /media/$USER/root/home/root/.falcon/
-sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_sdcard}.dtb /media/$USER/boot/imx8mp-phyboard-pollux-rdk-falcon.dtb
 
 # 		if [ ! -f ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_emmc}.dtb ]; then
 # 			echo -e "${red}Error: File '${device_tree_emmc}.dtb' not exists.${default}"
 # 			exit 1
 # 		fi
 # 		sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_emmc}.dtb /media/$USER/root/home/root/.falcon/
-sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_emmc}.dtb /media/$USER/root/home/root/.falcon/
 # 	fi
 # 	if [ "${kernel_yocto}" == "yocto" ]; then
 # 		if [ ! -f ${yocto_kernel_dir}/dts/freescale/${device_tree_sdcard}.dtb ]; then
@@ -276,11 +256,9 @@ sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_emmc}.dtb /med
 # 		exit 1
 # 	fi
 # 	cp imx-mkimage/iMX8M/u-boot.itb /media/$USER/boot
-cp imx-mkimage/iMX8M/u-boot.itb /media/$USER/boot
 
 # 	echo "-------------------- FIT image contains the ATF and the kernel Image --------------------"
 # 	cd imx-mkimage/iMX8M/
-cd imx-mkimage/iMX8M/
 
 # 	if [ ! -f Image ]; then
 # 		echo -e "${red}Error: File 'imx-mkimage/iMX8M/Image' not exists.${default}"
@@ -289,24 +267,16 @@ cd imx-mkimage/iMX8M/
 
 # 	chmod +x ../mkimage_fit_atf_kernel.sh
 # 	ATF_LOAD_ADDR=0x00970000 KERNEL_LOAD_ADDR=0x40200000 ../mkimage_fit_atf_kernel.sh > Image.its
-chmod +x ../mkimage_fit_atf_kernel.sh
-ATF_LOAD_ADDR=0x00970000 KERNEL_LOAD_ADDR=0x40200000 ../mkimage_fit_atf_kernel.sh > Image.its
 
 # 	echo "-------------------- FIT binary --------------------"
 # 	./mkimage_uboot -E -p 0x3000 -f Image.its Image.itb
 # 	cp Image.itb /media/$USER/boot
-./mkimage_uboot -E -p 0x3000 -f Image.its Image.itb
-cp Image.itb /media/$USER/boot
 
 # 	echo "-------------------- Flattened Device Tree --------------------"
 # 	mkimage -A arm -O linux -T kernel -C none -a 0x43FFFFC0 -e 0x44000000 -n "Linux kernel" -d Image uImage
 # 	sudo mkdir -p /media/$USER/root/home/root/.falcon/
 # 	sudo cp uImage /media/$USER/root/home/root/.falcon/
 # 	cd ../..
-mkimage -A arm -O linux -T kernel -C none -a 0x43FFFFC0 -e 0x44000000 -n "Linux kernel" -d Image uImage
-sudo mkdir -p /media/$USER/root/home/root/.falcon/
-sudo cp uImage /media/$USER/root/home/root/.falcon/
-cd ../..
 # fi
 
 # if [ "${normal_falcon}" == "normal" ]; then
@@ -323,12 +293,3 @@ cd ../..
 # 	ls -al imx-mkimage/iMX8M/Image.itb
 # fi
 # ls -al uboot-imx/spl/u-boot-spl*.bin
-
-ls -al imx-mkimage/iMX8M/flash.bin
-ls -al imx-atf/build/imx8mp/release/bl31.bin
-ls -al imx-mkimage/iMX8M/u-boot.itb
-if [ "${normal_falcon}" == "falcon" ]; then
-	ls -al imx-mkimage/iMX8M/Image.its
-	ls -al imx-mkimage/iMX8M/Image.itb
-fi
-ls -al uboot-imx/spl/u-boot-spl*.bin
