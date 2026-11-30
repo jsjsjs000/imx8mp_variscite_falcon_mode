@@ -12,9 +12,16 @@ yocto_source='setup-environment build_xwayland'
 kernel_dir=~/imx8mp-var-dart-linux
 
 ddr_firmware=firmware-imx-8.18
-device_tree_sdcard=imx8mp-variscite-dart-pco-sko-falcon-sdcard
-device_tree_emmc=imx8mp-variscite-dart-pco-sko-falcon-emmc
-device_tree_out=imx8mp-variscite-dart-pco-sko-falcon
+
+device_tree_original=imx8mp-var-dart-dt8mcustomboard
+device_tree_sdcard=imx8mp-var-dart-dt8mcustomboard-falcon-sdcard
+device_tree_emmc=imx8mp-var-dart-dt8mcustomboard-falcon-emmc
+device_tree_out=imx8mp-var-dart-dt8mcustomboard-falcon
+
+# device_tree_original=imx8mp-variscite-dart-pco-sko
+# device_tree_sdcard=imx8mp-variscite-dart-pco-sko-falcon-sdcard
+# device_tree_emmc=imx8mp-variscite-dart-pco-sko-falcon-emmc
+# device_tree_out=imx8mp-variscite-dart-pco-sko-falcon
 
 # ----------------------------------------
 # lsblk -e7  # list SD cards
@@ -148,6 +155,7 @@ echo "-------------------- U-boot --------------------"
 # code arch/arm/dts/imx8mp.dtsi
 # # make distclean  # 4
 # make phycore-imx8mp_defconfig
+make imx8mp_var_dart_defconfig
 cp imx-boot-tools/$ddr_firmware/firmware/ddr/synopsys/lpddr4* .
 make -j $(nproc --all)
 
@@ -162,17 +170,17 @@ fi
 
 cp u-boot*.bin imx-boot-tools/imx-mkimage/iMX8M/  # 5
 cp spl/u-boot-spl*.bin imx-boot-tools/imx-mkimage/iMX8M/
-cp arch/arm/dts/imx8mp-var-dart-dt8mcustomboard.dtb imx-boot-tools/imx-mkimage/iMX8M/  # 6
+cp arch/arm/dts/${device_tree_original}.dtb imx-boot-tools/imx-mkimage/iMX8M/  # 6
 cp tools/mkimage imx-boot-tools/imx-mkimage/iMX8M/mkimage_uboot  # 7
 
 echo "-------------------- mkimage --------------------"
 cd imx-boot-tools/imx-mkimage/  # 8
 cp ../$ddr_firmware/firmware/ddr/synopsys/lpddr4* ../imx-mkimage/iMX8M/  # 2
 # # cp ../$ddr_firmware/firmware/hdmi/cadence/signed_hdmi_imx8m.bin ../imx-mkimage/iMX8M/
-make SOC=iMX8MP dtbs=imx8mp-var-dart-dt8mcustomboard.dtb flash_evk
+make SOC=iMX8MP dtbs=${device_tree_original}.dtb flash_evk
 
 if [ "${normal_falcon}" == "falcon" ]; then
-	make SOC=iMX8MP dtbs=imx8mp-var-dart-dt8mcustomboard.dtb flash_evk_falcon
+	make SOC=iMX8MP dtbs=${device_tree_original}.dtb flash_evk_falcon
 fi
 cd ../..
 
@@ -185,7 +193,7 @@ else
 	echo -e "${default}"
 fi
 
-if [ false ]; then    # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! Linux Kernel temporary comment out
+# if [ false ]; then    # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! Linux Kernel temporary comment out
 if [ "${kernel_yocto}" == "kernel" ]; then
 	echo "-------------------- Linux Kernel standalone --------------------"
 	cd ${kernel_dir}/
@@ -203,7 +211,7 @@ if [ "${kernel_yocto}" == "kernel" ]; then
 	cd -
 	cp ${kernel_dir}/arch/arm64/boot/Image imx-boot-tools/imx-mkimage/iMX8M/
 fi
-fi
+# fi
 
 # if [ "${kernel_yocto}" == "yocto" ]; then
 # 	echo "-------------------- Linux Kernel from Yocto --------------------"
@@ -294,7 +302,7 @@ else
 fi
 
 ls -al imx-boot-tools/imx-mkimage/iMX8M/flash.bin
-ls -al imx-atf/build/imx8mp/release/bl31.bin
+ls -al imx-boot-tools/imx-atf/build/imx8mp/release/bl31.bin
 ls -al imx-boot-tools/imx-mkimage/iMX8M/u-boot.itb
 if [ "${normal_falcon}" == "falcon" ]; then
 	ls -al imx-boot-tools/imx-mkimage/iMX8M/Image.its
