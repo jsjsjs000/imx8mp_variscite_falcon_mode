@@ -153,8 +153,7 @@ echo "-------------------- U-boot --------------------"
 # code arch/arm/dts/imx8mp-var-dart-dt8mcustomboard.dts
 # code arch/arm/dts/imx8mp-var-dart.dtsi
 # code arch/arm/dts/imx8mp.dtsi
-# # make distclean  # 4
-# make phycore-imx8mp_defconfig
+make distclean  # 4
 make imx8mp_var_dart_defconfig
 cp imx-boot-tools/$ddr_firmware/firmware/ddr/synopsys/lpddr4* .
 make -j $(nproc --all)
@@ -289,9 +288,15 @@ if [ "${normal_falcon}" == "falcon" ]; then
 	sudo cp Image.itb /media/$USER/root/boot
 
 	echo "-------------------- Flattened Device Tree --------------------"
-	mkimage -A arm -O linux -T kernel -C none -a 0x43FFFFC0 -e 0x44000000 -n "Linux kernel" -d Image uImage
+	# mkimage -A arm -O linux -T kernel -C none -a 0x43FFFFC0 -e 0x44000000 -n "Linux kernel" -d Image uImage
+	mkimage -A arm64 -O linux -T kernel -C none -a 0x43FFFFC0 -e 0x44000000 -n "Linux kernel" -d Image uImage
 	sudo mkdir -p /media/$USER/root/home/root/.falcon/
-	sudo cp uImage /media/$USER/root/home/root/.falcon/
+	# sudo cp uImage /media/$USER/root/home/root/.falcon/
+	sudo cp uImage /media/$USER/root/boot/uImage
+
+	# new
+	sudo cp bl31.bin /media/$USER/root/boot/bl31.bin
+
 	cd ../../..
 fi
 
@@ -309,3 +314,9 @@ if [ "${normal_falcon}" == "falcon" ]; then
 	ls -al imx-boot-tools/imx-mkimage/iMX8M/Image.itb
 fi
 ls -al spl/u-boot-spl*.bin
+
+# $$$$$$$$$$$$$$$$$$$$$
+ls -al imx-boot-tools/imx-mkimage/iMX8M/bl31.bin
+ls -al imx-boot-tools/imx-atf/build/imx8mp/release/bl31.bin
+
+umount /media/$USER/root

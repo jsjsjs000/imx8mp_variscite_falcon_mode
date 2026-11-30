@@ -54,3 +54,11 @@ sd_card=/dev/sdc      # jarsulk home PC
 ../imx8mp_variscite_falcon_mode/scripts/6-unmount_sd_card.sh
 # remove SD card and run i.MX devboard
 
+
+
+
+# fix bug version `GLIBC_2.38' not found
+# ./mkimage_imx8: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.38' not found (required by ./mkimage_imx8)
+sudo apt install build-essential zlib1g-dev
+cd ~/imx8mp-var-dart-bootloader/imx-boot-tools/imx-mkimage/iMX8M
+rm -f mkimage_imx8
