@@ -58,6 +58,7 @@ if [ ! -d "firmware-imx-8.18/" ]; then
 fi
 
 cp firmware-imx-8.18/firmware/ddr/synopsys/* imx-boot-tools/
+# cp firmware-imx-8.18/firmware/hdmi/cadence/signed_hdmi_imx8m.bin imx-boot-tools/
 
 # Download imx_mkimage
 git clone --depth 1 https://github.com/nxp-imx/imx-mkimage -b lf-5.15.71_2.2.0
@@ -116,7 +117,7 @@ cp ../uboot-imx/u-boot-nodtb.bin ../uboot-imx/spl/u-boot-spl.bin ../uboot-imx/ar
 
 # Build boot image
 make -f soc.mak clean
-make -f soc.mak  SOC=iMX8MP SOC_DIR=imx-boot-tools \
+make -f soc.mak SOC=iMX8MP SOC_DIR=imx-boot-tools \
 		dtbs="imx8mp-var-dart-dt8mcustomboard.dtb imx8mp-var-som-symphony.dtb" \
 		MKIMG=./mkimage_imx8 PAD_IMAGE=./pad_image.sh \
 		CC=gcc OUTIMG=imx-boot-sd.bin flash_evk  || {

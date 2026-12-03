@@ -1,4 +1,54 @@
-arch/arm64/boot/dts/freescale/imx8mp-variscite-dart-pco-sko-sdcard.dtb
-
-imx8mp-var-dart-linux/arch/arm64/boot/dts/freescale/Makefile
-dtb-$(CONFIG_ARCH_MXC) += imx8mp-variscite-dart-pco-sko-sdcard.dtb
+diff --git a/arch/arm64/boot/dts/freescale/imx8mp-var-dart-dt8mcustomboard-falcon-emmc.dts b/arch/arm64/boot/dts/freescale/imx8mp-var-dart-dt8mcustomboard-falcon-emmc.dts
+new file mode 100755
+index 000000000..51fa5a69b
+--- /dev/null
++++ b/arch/arm64/boot/dts/freescale/imx8mp-var-dart-dt8mcustomboard-falcon-emmc.dts
+@@ -0,0 +1,21 @@
++// SPDX-License-Identifier: (GPL-2.0 OR MIT)
++
++#include "imx8mp-var-dart-dt8mcustomboard.dts"
++
++/ {
++	model = "Variscite DART-MX8M-PLUS M7 on DT8MCustomBoard 2.x with Basler camera on ISP0";
++
++	  /* from /home/p2119/imx8mp-var-dart-bootloader/arch/arm/dts/imx8mp-var-dart-dt8mcustomboard.dts */
++		/* for 4 GB RAM */
++	memory@40000000 {
++		device_type = "memory";
++		reg = <0x0 0x40000000 0x0 0xc0000000>,
++		      <0x1 0x00000000 0x0 0x40000000>;
++	};
++
++    /* U-boot: print mmcargs */
++    /* added: quiet - remove print boot log */
++	chosen {
++    bootargs = "console=ttymxc0,115200 root=/dev/mmcblk2p1 fec.macaddr=0x50,0x2d,0xf4,0x2b,0x2d,0x0f rootwait rw cma_name=linux,cma quiet";
++	};
++};
+diff --git a/arch/arm64/boot/dts/freescale/imx8mp-var-dart-dt8mcustomboard-falcon-sdcard.dts b/arch/arm64/boot/dts/freescale/imx8mp-var-dart-dt8mcustomboard-falcon-sdcard.dts
+new file mode 100755
+index 000000000..e7df47674
+--- /dev/null
++++ b/arch/arm64/boot/dts/freescale/imx8mp-var-dart-dt8mcustomboard-falcon-sdcard.dts
+@@ -0,0 +1,21 @@
++// SPDX-License-Identifier: (GPL-2.0 OR MIT)
++
++#include "imx8mp-var-dart-dt8mcustomboard.dts"
++
++/ {
++	model = "Variscite DART-MX8M-PLUS M7 on DT8MCustomBoard 2.x with Basler camera on ISP0";
++
++	  /* from /home/p2119/imx8mp-var-dart-bootloader/arch/arm/dts/imx8mp-var-dart-dt8mcustomboard.dts */
++		/* for 4 GB RAM */
++	memory@40000000 {
++		device_type = "memory";
++		reg = <0x0 0x40000000 0x0 0xc0000000>,
++		      <0x1 0x00000000 0x0 0x40000000>;
++	};
++
++    /* U-boot: print mmcargs */
++    /* added: quiet - remove print boot log */
++	chosen {
++    bootargs = "console=ttymxc0,115200 root=/dev/mmcblk1p1 fec.macaddr=0x50,0x2d,0xf4,0x2b,0x2d,0x0f rootwait rw cma_name=linux,cma quiet";
++	};
++};

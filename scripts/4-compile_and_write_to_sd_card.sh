@@ -72,12 +72,12 @@ if [ ! -d "${firmware}/" ]; then
 	echo -e "${red}Error: Folder '${firmware}/' not found.${default}"
 	exit 1
 fi
-if [ ! -d "imx-boot-tools/imx-atf/" ]; then
-	echo -e "${red}Error: Folder 'imx-boot-tools/imx-atf/' not found.${default}"
+if [ ! -d "imx-atf/" ]; then
+	echo -e "${red}Error: Folder 'imx-atf/' not found.${default}"
 	exit 1
 fi
-if [ ! -d "imx-boot-tools/imx-mkimage/" ]; then
-	echo -e "${red}Error: Folder 'imx-boot-tools/imx-mkimage/' not found.${default}"
+if [ ! -d "imx-mkimage/" ]; then
+	echo -e "${red}Error: Folder 'imx-mkimage/' not found.${default}"
 	exit 1
 fi
 if [ ! -d "uboot-imx/" ]; then
@@ -113,39 +113,33 @@ echo -e "sdcard = $sdcard"
 echo -e "toolchain source = ${toolchain_source}"
 echo -e "toolchain sysroot = ${toolchain_sysroot}"
 echo -e "${default}"
-# lsblk -e7
+lsblk -e7
 echo
+
+sleep 2
 
 # Variscite SDK toolchain
 source ${toolchain_source}
 set sysroot ${toolchain_sysroot}
 
-# sleep 2
-
-
-# ----------------------- Phytec 4-compile_and_write_to_sd_card.sh
 echo "-------------------- ATF --------------------"
-cd imx-boot-tools/imx-atf/
+cd imx-atf/
 
-# # rm -rf build/
-# # make distclean
-# make -j16 PLAT=imx8mp IMX_BOOT_UART_BASE=0x30890000 IMX_BOOT_UART_BASE=0x30860000 LDFLAGS= bl31
-make -j16 PLAT=imx8mp LDFLAGS= bl31
-cp build/imx8mp/release/bl31.bin ../imx-mkimage/iMX8M/  # 1
-# ls -al build/imx8mp/release/bl31.bin
-# ls -al ../imx-mkimage/iMX8M/bl31.bin
-cd ..
-
-if [ ! -f imx-atf/build/imx8mp/release/bl31.bin ]; then
+# make distclean
+make -j $(nproc --all) PLAT=imx8mp LDFLAGS= bl31 || {
+	echo -e "${red}Error: Compile imx-atf.${default}"
+	exit 1
+}
+if [ ! -f build/imx8mp/release/bl31.bin ]; then
 	echo -e "${red}Error: File imx-atf/build/imx8mp/release/bl31.bin not exists.${default}"
-	cd ..
 	exit 1
 else
 	echo -e "${yellow}"
-	ls -al imx-atf/build/imx8mp/release/bl31.bin
+	ls -al build/imx8mp/release/bl31.bin
 	echo -e "${default}"
 fi
 
+cp build/imx8mp/release/bl31.bin ../imx-boot-tools/  # 1
 cd ..
 
 echo "-------------------- U-boot --------------------"
@@ -153,10 +147,13 @@ echo "-------------------- U-boot --------------------"
 # code arch/arm/dts/imx8mp-var-dart-dt8mcustomboard.dts
 # code arch/arm/dts/imx8mp-var-dart.dtsi
 # code arch/arm/dts/imx8mp.dtsi
+cd uboot-imx/
 make distclean  # 4
 make imx8mp_var_dart_defconfig
-cp imx-boot-tools/$ddr_firmware/firmware/ddr/synopsys/lpddr4* .
-make -j $(nproc --all)
+make -j $(nproc --all) || {
+	echo -e "${red}Error: Compile uboot-imx.${default}"
+	exit 1
+}
 
 if [ ! -f u-boot.bin ]; then
 	echo -e "${red}Error: File u-boot.bin not exists.${default}"
@@ -167,37 +164,54 @@ if [ ! -f spl/u-boot-spl.bin ]; then
 	exit 1
 fi
 
-cp u-boot*.bin imx-boot-tools/imx-mkimage/iMX8M/  # 5
-cp spl/u-boot-spl*.bin imx-boot-tools/imx-mkimage/iMX8M/
-cp arch/arm/dts/${device_tree_original}.dtb imx-boot-tools/imx-mkimage/iMX8M/  # 6
-cp tools/mkimage imx-boot-tools/imx-mkimage/iMX8M/mkimage_uboot  # 7
+# cp u-boot*.bin imx-boot-tools/imx-mkimage/iMX8M/  # 5
+# cp spl/u-boot-spl*.bin imx-boot-tools/imx-mkimage/iMX8M/
+# cp arch/arm/dts/${device_tree_original}.dtb imx-boot-tools/imx-mkimage/iMX8M/  # 6
+# cp tools/mkimage imx-boot-tools/imx-mkimage/iMX8M/mkimage_uboot  # 7
+
+cd ..
 
 echo "-------------------- mkimage --------------------"
-cd imx-boot-tools/imx-mkimage/  # 8
-cp ../$ddr_firmware/firmware/ddr/synopsys/lpddr4* ../imx-mkimage/iMX8M/  # 2
-# # cp ../$ddr_firmware/firmware/hdmi/cadence/signed_hdmi_imx8m.bin ../imx-mkimage/iMX8M/
-make SOC=iMX8MP dtbs=${device_tree_original}.dtb flash_evk
+# Copy U-Boot binaries
+cp imx-mkimage/iMX8M/soc.mak imx-boot-tools/  # 8
+
+cd imx-boot-tools/
+cp ../uboot-imx/tools/mkimage mkimage_uboot
+cp ../uboot-imx/u-boot.bin .
+cp ../uboot-imx/u-boot-nodtb.bin ../uboot-imx/spl/u-boot-spl.bin ../uboot-imx/arch/arm/dts/imx8mp-var-dart-dt8mcustomboard.dtb ../uboot-imx/arch/arm/dts/imx8mp-var-som-symphony.dtb .
+
+make -f soc.mak SOC=iMX8MP SOC_DIR=imx-boot-tools \
+		dtbs=${device_tree_original}.dtb \
+		MKIMG=./mkimage_imx8 PAD_IMAGE=./pad_image.sh \
+		CC=gcc OUTIMG=imx-boot-sd.bin flash_evk || {
+	echo -e "${red}Error: Compile mk-image.${default}"
+	exit 1
+}
 
 if [ "${normal_falcon}" == "falcon" ]; then
-	make SOC=iMX8MP dtbs=${device_tree_original}.dtb flash_evk_falcon
+	make -f soc.mak SOC=iMX8MP SOC_DIR=imx-boot-tools \
+			dtbs=${device_tree_original}.dtb \
+			MKIMG=./mkimage_imx8 PAD_IMAGE=./pad_image.sh \
+			CC=gcc OUTIMG=imx-boot-sd.bin flash_evk_falcon || {
+		echo -e "${red}Error: Compile mk-image.${default}"
+		exit 1
+	}
 fi
-cd ../..
+cd ..
 
-if [ ! -f imx-boot-tools/imx-mkimage/iMX8M/flash.bin ]; then
-	echo -e "${red}Error: File imx-boot-tools/imx-mkimage/iMX8M/flash.bin not exists.${default}"
+if [ ! -f imx-boot-tools/imx-boot-sd.bin ]; then
+	echo -e "${red}Error: File imx-boot-tools/imx-boot-sd.bin not exists.${default}"
 	exit 1
 else
 	echo -e "${yellow}"
-	ls -al imx-boot-tools/imx-mkimage/iMX8M/flash.bin
+	ls -al imx-boot-tools/imx-boot-sd.bin
 	echo -e "${default}"
 fi
 
-# if [ false ]; then    # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! Linux Kernel temporary comment out
 if [ "${kernel_yocto}" == "kernel" ]; then
 	echo "-------------------- Linux Kernel standalone --------------------"
 	cd ${kernel_dir}/
 	if [ ! -f .config ]; then
-		# make imx_v8_defconfig imx8_phytec_distro.config imx8_phytec_platform.config
 		make imx8_var_defconfig
 	fi
 
@@ -208,9 +222,9 @@ if [ "${kernel_yocto}" == "kernel" ]; then
 	fi
 
 	cd -
-	cp ${kernel_dir}/arch/arm64/boot/Image imx-boot-tools/imx-mkimage/iMX8M/
+	# cp ${kernel_dir}/arch/arm64/boot/Image imx-boot-tools/imx-mkimage/iMX8M/
+	cp ${kernel_dir}/arch/arm64/boot/Image imx-boot-tools/
 fi
-# fi
 
 # if [ "${kernel_yocto}" == "yocto" ]; then
 # 	echo "-------------------- Linux Kernel from Yocto --------------------"
@@ -222,16 +236,13 @@ fi
 # fi
 
 echo "-------------------- copy flash.bin to SD card --------------------"
-sudo dd if=imx-boot-tools/imx-mkimage/iMX8M/flash.bin of=${sdcard} bs=1k seek=32 conv=fsync; sync
+sudo dd if=imx-boot-tools/imx-boot-sd.bin of=${sdcard} bs=1k seek=32 conv=fsync; sync
 
-sudo mkdir -p /media/$USER/root/home/root/.falcon/
 if [ "${normal_falcon}" == "normal" ]; then
-	cp imx-boot-tools/imx-mkimage/iMX8M/flash.bin flash_normal.bin
-	sudo cp imx-boot-tools/imx-mkimage/iMX8M/flash.bin /media/$USER/root/home/root/.falcon/flash_normal.bin
+	cp imx-boot-tools/imx-boot-sd.bin flash_normal.bin
 fi
 if [ "${normal_falcon}" == "falcon" ]; then
-	cp imx-boot-tools/imx-mkimage/iMX8M/flash.bin flash_falcon.bin
-	sudo cp imx-boot-tools/imx-mkimage/iMX8M/flash.bin /media/$USER/root/home/root/.falcon/flash_falcon.bin
+	cp imx-boot-tools/imx-boot-sd.bin flash_falcon.bin
 fi
 
 if [ "${normal_falcon}" == "falcon" ]; then
@@ -241,82 +252,68 @@ if [ "${normal_falcon}" == "falcon" ]; then
 			echo -e "${red}Error: File '${device_tree_sdcard}.dtb' not exists.${default}"
 			exit 1
 		fi
-		sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_sdcard}.dtb /media/$USER/root/home/root/.falcon/
 		sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_sdcard}.dtb /media/$USER/root/boot/${device_tree_out}.dtb
 
 		if [ ! -f ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_emmc}.dtb ]; then
 			echo -e "${red}Error: File '${device_tree_emmc}.dtb' not exists.${default}"
 			exit 1
 		fi
-		sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_emmc}.dtb /media/$USER/root/home/root/.falcon/
+		sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_emmc}.dtb /media/$USER/root/boot/${device_tree_out}.dtb
 	fi
 # 	if [ "${kernel_yocto}" == "yocto" ]; then
 # 		if [ ! -f ${yocto_kernel_dir}/dts/freescale/${device_tree_sdcard}.dtb ]; then
 # 			echo -e "${red}Error: File '${device_tree_sdcard}.dtb' not exists.${default}"
 # 			exit 1
 # 		fi
-# 		sudo cp ${yocto_kernel_dir}/dts/freescale/${device_tree_sdcard}.dtb /media/$USER/root/home/root/.falcon/
 # 		sudo cp ${yocto_kernel_dir}/dts/freescale/${device_tree_sdcard}.dtb /media/$USER/root/boot/${device_tree_out}.dtb
 
 # 		if [ ! -f ${yocto_kernel_dir}/dts/freescale/${device_tree_emmc}.dtb ]; then
 # 			echo -e "${red}Error: File '${device_tree_emmc}.dtb' not exists.${default}"
 # 			exit 1
 # 		fi
-# 		sudo cp ${yocto_kernel_dir}/dts/freescale/${device_tree_emmc}.dtb /media/$USER/root/home/root/.falcon/
+# 		sudo cp ${yocto_kernel_dir}/dts/freescale/${device_tree_emmc}.dtb /media/$USER/root/boot/${device_tree_out}.dtb
 # 	fi
 
 	echo "-------------------- u-boot.itb to SD card --------------------"
-	if [ ! -f imx-boot-tools/imx-mkimage/iMX8M/u-boot.itb ]; then
-		echo -e "${red}Error: File imx-boot-tools/imx-mkimage/iMX8M/u-boot.itb not exists.${default}"
+	if [ ! -f imx-boot-tools/u-boot.itb ]; then
+		echo -e "${red}Error: File imx-boot-tools/u-boot.itb not exists.${default}"
 		exit 1
 	fi
-	sudo cp imx-boot-tools/imx-mkimage/iMX8M/u-boot.itb /media/$USER/root/boot
+	sudo cp imx-boot-tools/u-boot.itb /media/$USER/root/boot
 
 	echo "-------------------- FIT image contains the ATF and the kernel Image --------------------"
-	cd imx-boot-tools/imx-mkimage/iMX8M/
+	cd imx-boot-tools/
 
 	if [ ! -f Image ]; then
-		echo -e "${red}Error: File 'imx-boot-tools/imx-mkimage/iMX8M/Image' not exists.${default}"
+		echo -e "${red}Error: File 'imx-boot-tools/Image' not exists.${default}"
 		exit 1
 	fi
 
-	chmod +x ../mkimage_fit_atf_kernel.sh
-	ATF_LOAD_ADDR=0x00970000 KERNEL_LOAD_ADDR=0x40200000 ../mkimage_fit_atf_kernel.sh > Image.its
+	chmod +x ../imx-mkimage/mkimage_fit_atf_kernel.sh
+	ATF_LOAD_ADDR=0x00970000 KERNEL_LOAD_ADDR=0x40200000 ../imx-mkimage/mkimage_fit_atf_kernel.sh > Image.its
 
 	echo "-------------------- FIT binary --------------------"
 	./mkimage_uboot -E -p 0x3000 -f Image.its Image.itb
 	sudo cp Image.itb /media/$USER/root/boot
 
 	echo "-------------------- Flattened Device Tree --------------------"
-	# mkimage -A arm -O linux -T kernel -C none -a 0x43FFFFC0 -e 0x44000000 -n "Linux kernel" -d Image uImage
 	mkimage -A arm64 -O linux -T kernel -C none -a 0x43FFFFC0 -e 0x44000000 -n "Linux kernel" -d Image uImage
-	sudo mkdir -p /media/$USER/root/home/root/.falcon/
-	# sudo cp uImage /media/$USER/root/home/root/.falcon/
 	sudo cp uImage /media/$USER/root/boot/uImage
-
-	# new
 	sudo cp bl31.bin /media/$USER/root/boot/bl31.bin
 
-	cd ../../..
+	cd ..
 fi
 
-if [ "${normal_falcon}" == "normal" ]; then
-	echo "-------------------- Output 6 files --------------------"
-else
-	echo "-------------------- Output 8 files --------------------"
-fi
+echo "-------------------- Output files --------------------"
 
-ls -al imx-boot-tools/imx-mkimage/iMX8M/flash.bin
-ls -al imx-boot-tools/imx-atf/build/imx8mp/release/bl31.bin
-ls -al imx-boot-tools/imx-mkimage/iMX8M/u-boot.itb
+ls -al imx-boot-tools/imx-boot-sd.bin
+ls -al imx-atf/build/imx8mp/release/bl31.bin
+ls -al imx-boot-tools/u-boot.itb
 if [ "${normal_falcon}" == "falcon" ]; then
-	ls -al imx-boot-tools/imx-mkimage/iMX8M/Image.its
-	ls -al imx-boot-tools/imx-mkimage/iMX8M/Image.itb
+	ls -al imx-boot-tools/Image.its
+	ls -al imx-boot-tools/Image.itb
 fi
-ls -al spl/u-boot-spl*.bin
+ls -al uboot-imx/spl/u-boot-spl*.bin
 
-# $$$$$$$$$$$$$$$$$$$$$
-ls -al imx-boot-tools/imx-mkimage/iMX8M/bl31.bin
-ls -al imx-boot-tools/imx-atf/build/imx8mp/release/bl31.bin
-
-umount /media/$USER/root
+ls -al imx-boot-tools/bl31.bin
+ls -al imx-atf/build/imx8mp/release/bl31.bin
