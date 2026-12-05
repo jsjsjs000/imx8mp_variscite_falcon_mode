@@ -252,13 +252,14 @@ if [ "${normal_falcon}" == "falcon" ]; then
 			echo -e "${red}Error: File '${device_tree_sdcard}.dtb' not exists.${default}"
 			exit 1
 		fi
+		sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_sdcard}.dtb /media/$USER/root/boot/${device_tree_sdcard}.dtb
 		sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_sdcard}.dtb /media/$USER/root/boot/${device_tree_out}.dtb
 
 		if [ ! -f ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_emmc}.dtb ]; then
 			echo -e "${red}Error: File '${device_tree_emmc}.dtb' not exists.${default}"
 			exit 1
 		fi
-		sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_emmc}.dtb /media/$USER/root/boot/${device_tree_out}.dtb
+		sudo cp ${kernel_dir}/arch/arm64/boot/dts/freescale/${device_tree_emmc}.dtb /media/$USER/root/boot/${device_tree_emmc}.dtb
 	fi
 # 	if [ "${kernel_yocto}" == "yocto" ]; then
 # 		if [ ! -f ${yocto_kernel_dir}/dts/freescale/${device_tree_sdcard}.dtb ]; then
