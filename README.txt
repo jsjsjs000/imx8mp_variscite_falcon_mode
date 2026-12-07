@@ -141,7 +141,7 @@ kernel_path=~/imx8mp-var-dart-linux/
 # ./scripts/6-unmount_sd_card.sh
 # # remove SD card and run i.MX devboard
 # 
-# # 8. Copy SD card image to eMMC
+8. Copy SD card image to eMMC
 # # on i.MX Linux - boot from SD card:
 # fdisk -l
 # dd if=/root/phytec-qt6demo-image-phyboard-pollux-imx8mp-3.wic of=/dev/mmcblk2
@@ -157,7 +157,27 @@ kernel_path=~/imx8mp-var-dart-linux/
 # # eMMC boot mode DIP switch on Phytec PhyBoard (1234): 0000
 # poweroff
 # # remove SD card from i.MX, power on i.MX
-# 
+
+
+# boot from SD card and copy to eMMC
+emmc_disk=/dev/mmcblk2
+emmc=/run/media/root-mmcblk2p1
+boot=${emmc}/boot
+
+cd /boot/
+cp bl31.bin ${boot}
+cp u-boot.itb ${boot}
+cp uImage ${boot}
+cp imx8mp-var-dart-dt8mcustomboard-falcon-emmc.dtb ${boot}
+cp imx8mp-var-dart-dt8mcustomboard-falcon-sdcard.dtb ${boot}
+cp imx8mp-var-dart-dt8mcustomboard-falcon-emmc.dtb ${boot}/imx8mp-var-dart-dt8mcustomboard-falcon.dtb
+
+# backup bootloader
+dd if=${emmc_disk} of=imx-boot-sd_emmc_backup.bin bs=1K count=2048 skip=32 conv=fsync
+
+# copy bootloader
+dd if=imx-boot-sd.bin of=${emmc_disk} bs=1k seek=32 conv=fsync; sync
+
 # # 9. Resize rootfs on eMMC
 # # on i.MX Linux - boot from eMMC:
 # parted /dev/mmcblk2 print  # eMMC
@@ -174,3 +194,20 @@ kernel_path=~/imx8mp-var-dart-linux/
 sudo apt install build-essential zlib1g-dev
 cd ~/imx8mp-var-dart-bootloader/imx-boot-tools/imx-mkimage/iMX8M
 rm -f mkimage_imx8
+
+# Compare boot time
+# SD card normal (devboard device tree):
+# 25 s Weston desktop
+# 23 s after init
+
+# SD card falcon (devboard device tree):
+# 10 s Weston desktop
+# 13 s after init
+
+# eMMC normal (SKO device tree):
+# 16,5 s Weston desktop
+# 19,4 s after init
+
+# eMMC falcon (devboard device tree):
+# 10 s Weston desktop
+# 13 s after init

@@ -178,7 +178,9 @@ cp imx-mkimage/iMX8M/soc.mak imx-boot-tools/  # 8
 cd imx-boot-tools/
 cp ../uboot-imx/tools/mkimage mkimage_uboot
 cp ../uboot-imx/u-boot.bin .
-cp ../uboot-imx/u-boot-nodtb.bin ../uboot-imx/spl/u-boot-spl.bin ../uboot-imx/arch/arm/dts/imx8mp-var-dart-dt8mcustomboard.dtb ../uboot-imx/arch/arm/dts/imx8mp-var-som-symphony.dtb .
+cp ../uboot-imx/u-boot-nodtb.bin ../uboot-imx/spl/u-boot-spl.bin \
+    ../uboot-imx/arch/arm/dts/imx8mp-var-dart-dt8mcustomboard.dtb \
+		../uboot-imx/arch/arm/dts/imx8mp-var-som-symphony.dtb .
 
 make -f soc.mak SOC=iMX8MP SOC_DIR=imx-boot-tools \
 		dtbs=${device_tree_original}.dtb \
@@ -237,6 +239,7 @@ fi
 
 echo "-------------------- copy flash.bin to SD card --------------------"
 sudo dd if=imx-boot-tools/imx-boot-sd.bin of=${sdcard} bs=1k seek=32 conv=fsync; sync
+sudo cp imx-boot-tools/imx-boot-sd.bin /media/$USER/root/boot/
 
 if [ "${normal_falcon}" == "normal" ]; then
 	cp imx-boot-tools/imx-boot-sd.bin flash_normal.bin
@@ -295,7 +298,7 @@ if [ "${normal_falcon}" == "falcon" ]; then
 
 	echo "-------------------- FIT binary --------------------"
 	./mkimage_uboot -E -p 0x3000 -f Image.its Image.itb
-	sudo cp Image.itb /media/$USER/root/boot
+	# sudo cp Image.itb /media/$USER/root/boot
 
 	echo "-------------------- Flattened Device Tree --------------------"
 	mkimage -A arm64 -O linux -T kernel -C none -a 0x43FFFFC0 -e 0x44000000 -n "Linux kernel" -d Image uImage
