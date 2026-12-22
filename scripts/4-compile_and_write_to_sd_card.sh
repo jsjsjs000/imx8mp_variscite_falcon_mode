@@ -243,9 +243,11 @@ sudo cp imx-boot-tools/imx-boot-sd.bin /media/$USER/root/boot/
 
 if [ "${normal_falcon}" == "normal" ]; then
 	cp imx-boot-tools/imx-boot-sd.bin flash_normal.bin
+	sudo cp flash_normal.bin /media/$USER/root/boot/
 fi
 if [ "${normal_falcon}" == "falcon" ]; then
 	cp imx-boot-tools/imx-boot-sd.bin flash_falcon.bin
+	sudo cp flash_falcon.bin /media/$USER/root/boot/
 fi
 
 if [ "${normal_falcon}" == "falcon" ]; then
